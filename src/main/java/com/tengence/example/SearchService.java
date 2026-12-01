@@ -1,55 +1,79 @@
 package com.tengence.example;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.tengence.opensearch.autoconfigure.OpenSearchProperties;
 import org.opensearch.client.opensearch.OpenSearchClient;
-import org.opensearch.client.opensearch.generic.Body;
-import org.opensearch.client.opensearch.generic.Requests;
-import org.opensearch.client.opensearch.generic.Response;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.opensearch.client.opensearch._types.FieldValue;
+import org.opensearch.client.opensearch.core.CountRequest;
+import org.opensearch.client.opensearch.core.CountResponse;
+import org.opensearch.client.opensearch.core.SearchRequest;
+import org.opensearch.client.opensearch.core.SearchResponse;
 import org.springframework.stereotype.Service;
 
-import java.nio.charset.StandardCharsets;
+import java.io.IOException;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 @Service
 public class SearchService {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private final OpenSearchClient client;
 
-    @Autowired
-    private OpenSearchClient client;
+    public SearchService(OpenSearchClient client) {
+        this.client = client;
+    }
 
     /**
-     * 使用 OpenSearch 通用请求执行原生 DSL，返回原始 JSON。
-     *
-     * 当前 Tengence Search 的 OpenSearch 兼容接口返回 OpenSearch 1.x 风格的
-     * hits.total（数字），opensearch-java 3.x 的强类型 SearchResponse 期望对象，
-     * 因此这里使用官方 generic API，避免响应反序列化不兼容。
+     * Uses the standard typed OpenSearch search API. The starter normalizes the
+     * gateway's 1.x-style response before opensearch-java 3.x parses it.
      */
-    public String search(String keyword) throws Exception {
-        Map<String, Object> body = Map.of(
-                "query", Map.of("match", Map.of("title.tokens", keyword)),
-                "size", 10
-        );
-        String json = JSON.writeValueAsString(body);
+    public Map<String, Object> search(String keyword) throws IOException {
+        SearchRequest request = SearchRequest.of(search -> search
+                .index(OpenSearchProperties.DEFAULT_INDEX)
+                .query(query -> query.match(match -> match
+                        .field("title.tokens")
+                        .query(FieldValue.of(keyword))))
+                .from(0)
+                .size(10));
 
-        var request = Requests.create(
-                "POST",
-                "/" + OpenSearchProperties.DEFAULT_INDEX + "/_search",
-                List.of(),
-                Map.of(),
-                Body.from(json.getBytes(StandardCharsets.UTF_8), "application/json")
-        );
+        SearchResponse<JsonNode> response = client.search(request, JsonNode.class);
 
-        try (Response response = client.generic().execute(request)) {
-            String responseBody = response.getBody().map(Body::bodyAsString).orElse("{}");
-            if (response.getStatus() >= 400) {
-                throw new IllegalStateException(
-                        "Tengence Search returned HTTP " + response.getStatus() + ": " + responseBody);
-            }
-            return responseBody;
+        List<JsonNode> hits = response.hits().hits().stream()
+                .map(hit -> hit.source())
+                .toList();
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("total", response.hits().total().value());
+        result.put("relation", response.hits().total().relation().jsonValue());
+        result.put("took", response.took());
+        result.put("timed_out", response.timedOut());
+        result.put("hits", hits);
+        return result;
+    }
+
+    /**
+     * Uses the standard count API. The starter emulates it with a
+     * {@code _search size=1} request and returns {@code hits.total}.
+     */
+    public Map<String, Object> count(String keyword) throws IOException {
+        CountRequest request = CountRequest.of(count -> count
+                .index(OpenSearchProperties.DEFAULT_INDEX)
+                .query(query -> query.match(match -> match
+                        .field("title.tokens")
+                        .query(FieldValue.of(keyword)))));
+
+        CountResponse response = client.count(request);
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("count", response.count());
+        if (response.shards() != null) {
+            result.put("_shards", Map.of(
+                    "total", response.shards().total(),
+                    "successful", response.shards().successful(),
+                    "skipped", response.shards().skipped(),
+                    "failed", response.shards().failed()));
         }
+        return result;
     }
 }

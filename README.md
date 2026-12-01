@@ -1,6 +1,6 @@
 # Tengence OpenSearch Example
 
-A minimal Spring Boot 3 application that queries **Tengence Search** through the [Tengence OpenSearch Spring Boot Starter](https://github.com/tengence-team/tengence-opensearch-spring-boot-starter).
+A minimal Spring Boot 3 application that queries **Tengence Search** through the [Tengence OpenSearch Spring Boot Starter](https://github.com/tengence-team/tengence-opensearch-spring-boot-starter) 1.1.0.
 
 The full integration guide is available in three languages:
 
@@ -13,7 +13,7 @@ The full integration guide is available in three languages:
 Requirements: Java 17+ and Maven.
 
 ```bash
-export TENGENCE_SEARCH_API_KEY="sk-..."
+export TENGENCE_OPENSEARCH_API_KEY="sk-..."
 mvn spring-boot:run
 ```
 
@@ -27,15 +27,40 @@ Query it:
 
 ```bash
 curl 'http://localhost:8080/search?keyword=搜索'
+curl 'http://localhost:8080/count?keyword=搜索'
 ```
 
-The response is the raw OpenSearch-compatible JSON returned by Tengence Search.
+`/search` returns a trimmed, JSON-friendly view of the typed `SearchResponse`:
+
+```json
+{
+  "total": 96,
+  "relation": "eq",
+  "took": 0,
+  "timed_out": false,
+  "hits": []
+}
+```
+
+`/count` returns:
+
+```json
+{
+  "count": 96,
+  "_shards": {
+    "total": 16,
+    "successful": 16,
+    "skipped": 0,
+    "failed": 0
+  }
+}
+```
 
 Build a runnable JAR:
 
 ```bash
 mvn clean package
-java -jar target/tengence-opensearch-example-1.0.0.jar
+java -jar target/tengence-opensearch-example-1.1.0.jar
 ```
 
 ## Configuration
@@ -62,9 +87,16 @@ tengence:
 - Spring Boot auto-configuration of `OpenSearchClient`.
 - Bearer API key authentication.
 - The fixed logical index `tengence`.
-- `OpenSearchClient.generic()` to send a native OpenSearch DSL request and read the raw JSON response.
+- Standard `client.search(request, JsonNode.class)`, including the starter's response normalization.
+- Standard `client.count(request)`, emulated with `_search size=1`.
 
-The generic API is intentional. The current gateway returns `hits.total` as a number, while `opensearch-java` 3.x expects an object for its typed `SearchResponse`. See the starter guide for details.
+## Limits
+
+- Only read operations are demonstrated: `_search` and `_count`.
+- `_msearch` is not supported by the gateway and is not emulated.
+- A count request must include a `query` or `q`; a bare `match_all` count is rejected.
+
+See the starter guide for the complete compatibility matrix.
 
 ## License
 
