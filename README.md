@@ -88,12 +88,12 @@ tengence:
 - Bearer API key authentication.
 - The fixed logical index `tengence`.
 - Standard `client.search(request, JsonNode.class)`, including the starter's response normalization.
-- Standard `client.count(request)`, emulated with `_search size=1`.
+- Standard `client.count(request)`, returning the total number of matching documents.
 
 ## Limits
 
 - Only read operations are demonstrated: `_search` and `_count`.
-- `_msearch` is not supported by the gateway and is not emulated.
+- `_msearch` is not supported by the gateway.
 - A count request must include a `query` or `q`; a bare `match_all` count is rejected.
 
 See the starter guide for the complete compatibility matrix.

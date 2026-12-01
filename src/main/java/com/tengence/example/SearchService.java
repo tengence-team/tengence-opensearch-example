@@ -53,8 +53,8 @@ public class SearchService {
     }
 
     /**
-     * Uses the standard count API. The starter emulates it with a
-     * {@code _search size=1} request and returns {@code hits.total}.
+     * Uses the standard count API. The starter returns the total number
+     * of matching documents.
      */
     public Map<String, Object> count(String keyword) throws IOException {
         CountRequest request = CountRequest.of(count -> count
