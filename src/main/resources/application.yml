@@ -3,5 +3,5 @@ server:
 
 tengence:
   opensearch:
-    uris: ${TENGENCE_OPENSEARCH_URIS:https://api.mossego.com/v1/search}
-    api-key: ${TENGENCE_OPENSEARCH_API_KEY:sk-a57cca277d3d500c44e2da672d8ab26b}
+    uris: ${TENGENCE_OPENSEARCH_URIS:https://api.tengence.com/v1/search}
+    api-key: ${TENGENCE_OPENSEARCH_API_KEY}

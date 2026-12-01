@@ -1,39 +1,55 @@
 package com.tengence.example;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.tengence.opensearch.autoconfigure.OpenSearchProperties;
 import org.opensearch.client.opensearch.OpenSearchClient;
-import org.opensearch.client.opensearch.core.SearchRequest;
-import org.opensearch.client.opensearch.core.SearchResponse;
-import org.opensearch.client.json.JsonData;
-import org.opensearch.client.json.JsonpMapper;
+import org.opensearch.client.opensearch.generic.Body;
+import org.opensearch.client.opensearch.generic.Requests;
+import org.opensearch.client.opensearch.generic.Response;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import com.tengence.opensearch.autoconfigure.OpenSearchProperties;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
 
 @Service
 public class SearchService {
+
+    private static final ObjectMapper JSON = new ObjectMapper();
 
     @Autowired
     private OpenSearchClient client;
 
     /**
-     * 搜索并返回原始 JSON 响应
+     * 使用 OpenSearch 通用请求执行原生 DSL，返回原始 JSON。
+     *
+     * 当前 Tengence Search 的 OpenSearch 兼容接口返回 OpenSearch 1.x 风格的
+     * hits.total（数字），opensearch-java 3.x 的强类型 SearchResponse 期望对象，
+     * 因此这里使用官方 generic API，避免响应反序列化不兼容。
      */
     public String search(String keyword) throws Exception {
-        SearchRequest request = new SearchRequest.Builder()
-                .index(OpenSearchProperties.DEFAULT_INDEX)
-                .query(q -> q.match(m -> m.field("title.tokens").query(v -> v.stringValue(keyword))))
-                .size(10)
-                .build();
+        Map<String, Object> body = Map.of(
+                "query", Map.of("match", Map.of("title.tokens", keyword)),
+                "size", 10
+        );
+        String json = JSON.writeValueAsString(body);
 
-        SearchResponse<JsonData> response = client.search(request, JsonData.class);
+        var request = Requests.create(
+                "POST",
+                "/" + OpenSearchProperties.DEFAULT_INDEX + "/_search",
+                List.of(),
+                Map.of(),
+                Body.from(json.getBytes(StandardCharsets.UTF_8), "application/json")
+        );
 
-        // 使用 JsonpMapper 序列化响应为 JSON
-        JsonpMapper mapper = client._transport().jsonpMapper();
-        java.io.StringWriter writer = new java.io.StringWriter();
-        jakarta.json.stream.JsonGenerator generator = mapper.jsonProvider().createGenerator(writer);
-        mapper.serialize(response, generator);
-        generator.close();
-        return writer.toString();
+        try (Response response = client.generic().execute(request)) {
+            String responseBody = response.getBody().map(Body::bodyAsString).orElse("{}");
+            if (response.getStatus() >= 400) {
+                throw new IllegalStateException(
+                        "Tengence Search returned HTTP " + response.getStatus() + ": " + responseBody);
+            }
+            return responseBody;
+        }
     }
 }
