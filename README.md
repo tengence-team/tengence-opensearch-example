@@ -49,8 +49,8 @@ curl 'http://localhost:8080/demo/documents/search?keyword=sofa&page=1&size=10&hi
       "id": "AL-SOF-101",
       "score": 4.21,
       "sort": [],
-      "source": {"item_id": "AL-SOF-101", "title": {"value": "oslo linen sofa"}},
-      "highlight": {"title.tokens": ["<em>sofa</em>"]}
+      "source": {"item_id": "AL-SOF-101", "title": "oslo linen sofa"},
+      "highlight": {"title": ["<em>sofa</em>"]}
     }
   ],
   "total": 1,
@@ -132,7 +132,7 @@ Pagination, source and presentation:
 - `GET /demo/documents/total?exact=true` — `track_total_hits`
 - `GET /demo/documents/next?after=AL-CHR-204&field=item_id` — `search_after`
 - `GET /demo/documents/highlight?keyword=sofa` — highlighting
-- `GET /demo/documents/export?fields=title.value,item_id&includeSource=true` — source filtering
+- `GET /demo/documents/export?fields=title,item_id&includeSource=true` — source filtering
 - `GET /demo/documents/sort?field=item_id&order=desc` — explicit sort; Rank is skipped, Rerank still runs
 
 Aggregations and count:

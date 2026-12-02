@@ -115,7 +115,7 @@ public class DocumentSearchController {
 
     @GetMapping("/query-string")
     public DocumentSearchResult queryString(
-            @RequestParam(defaultValue = "title.tokens:search OR description.tokens:third") String q)
+            @RequestParam(defaultValue = "title:search OR description:third") String q)
             throws Exception {
         return searchService.queryString(q);
     }

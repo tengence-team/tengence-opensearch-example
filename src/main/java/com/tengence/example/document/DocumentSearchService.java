@@ -58,7 +58,7 @@ public class DocumentSearchService {
         Query query = Query.of(q -> {
             q.bool(b -> {
                 b.must(m -> m.multiMatch(mm -> mm
-                        .fields("title.tokens^2", "description.tokens")
+                        .fields("title^2", "description")
                         .query(request.keyword())));
                 if (!filters.isEmpty()) {
                     b.filter(filters);
@@ -86,7 +86,7 @@ public class DocumentSearchService {
             }
         }
         if (request.highlight()) {
-            builder.highlight(h -> h.fields("title.tokens", f -> f));
+            builder.highlight(h -> h.fields("title", f -> f));
         }
         if (request.facets()) {
             builder.aggregations("by_item", a -> a.terms(t -> t.field("item_id").size(10)));
@@ -111,7 +111,7 @@ public class DocumentSearchService {
         return execute(SearchRequest.of(s -> s
                 .index(OpenSearchProperties.DEFAULT_INDEX)
                 .query(q -> q.match(m -> m
-                        .field("title.tokens")
+                        .field("title")
                         .query(FieldValue.of(keyword))))
                 .size(10)));
     }
@@ -120,7 +120,7 @@ public class DocumentSearchService {
         return execute(SearchRequest.of(s -> s
                 .index(OpenSearchProperties.DEFAULT_INDEX)
                 .query(q -> q.matchPhrase(m -> m
-                        .field("title.tokens")
+                        .field("title")
                         .query(phrase)))
                 .size(10)));
     }
@@ -129,7 +129,7 @@ public class DocumentSearchService {
         return execute(SearchRequest.of(s -> s
                 .index(OpenSearchProperties.DEFAULT_INDEX)
                 .query(q -> q.matchPhrasePrefix(m -> m
-                        .field("title.tokens")
+                        .field("title")
                         .query(phrase)))
                 .size(10)));
     }
@@ -138,7 +138,7 @@ public class DocumentSearchService {
         return execute(SearchRequest.of(s -> s
                 .index(OpenSearchProperties.DEFAULT_INDEX)
                 .query(q -> q.prefix(p -> p
-                        .field("title.value")
+                        .field("title")
                         .value(prefix)))
                 .size(10)));
     }
@@ -147,7 +147,7 @@ public class DocumentSearchService {
         return execute(SearchRequest.of(s -> s
                 .index(OpenSearchProperties.DEFAULT_INDEX)
                 .query(q -> q.fuzzy(f -> f
-                        .field("title.tokens")
+                        .field("title")
                         .value(FieldValue.of(keyword))
                         .fuzziness("1")))
                 .size(10)));
@@ -188,7 +188,7 @@ public class DocumentSearchService {
     public DocumentSearchResult withTitle() throws IOException {
         return execute(SearchRequest.of(s -> s
                 .index(OpenSearchProperties.DEFAULT_INDEX)
-                .query(q -> q.exists(e -> e.field("title.value")))
+                .query(q -> q.exists(e -> e.field("title")))
                 .size(10)));
     }
 
@@ -196,7 +196,7 @@ public class DocumentSearchService {
         return execute(SearchRequest.of(s -> s
                 .index(OpenSearchProperties.DEFAULT_INDEX)
                 .query(q -> q.wildcard(w -> w
-                        .field("title.value")
+                        .field("title")
                         .value(pattern)))
                 .size(10)));
     }
@@ -205,7 +205,7 @@ public class DocumentSearchService {
         return execute(SearchRequest.of(s -> s
                 .index(OpenSearchProperties.DEFAULT_INDEX)
                 .query(q -> q.regexp(r -> r
-                        .field("title.value")
+                        .field("title")
                         .value(pattern)))
                 .size(10)));
     }
@@ -215,7 +215,7 @@ public class DocumentSearchService {
                 .index(OpenSearchProperties.DEFAULT_INDEX)
                 .query(q -> q.queryString(qs -> qs
                         .query(queryText)
-                        .fields("title.tokens", "description.tokens")))
+                        .fields("title", "description")))
                 .size(10)));
     }
 
@@ -224,7 +224,7 @@ public class DocumentSearchService {
                 .index(OpenSearchProperties.DEFAULT_INDEX)
                 .query(q -> q.simpleQueryString(qs -> qs
                         .query(queryText)
-                        .fields("title.tokens", "description.tokens")))
+                        .fields("title", "description")))
                 .size(10)));
     }
 
@@ -265,10 +265,10 @@ public class DocumentSearchService {
 
     public DocumentSearchResult similar(String keyword) throws IOException {
         Query title = Query.of(q -> q.match(m -> m
-                .field("title.tokens")
+                .field("title")
                 .query(FieldValue.of(keyword))));
         Query description = Query.of(q -> q.match(m -> m
-                .field("description.tokens")
+                .field("description")
                 .query(FieldValue.of(keyword))));
         return execute(SearchRequest.of(s -> s
                 .index(OpenSearchProperties.DEFAULT_INDEX)
@@ -293,7 +293,7 @@ public class DocumentSearchService {
                 .index(OpenSearchProperties.DEFAULT_INDEX)
                 .query(q -> q.functionScore(fs -> fs
                         .query(inner -> inner.match(m -> m
-                                .field("title.tokens")
+                                .field("title")
                                 .query(FieldValue.of(keyword))))
                         .functions(fn -> fn.randomScore(rs -> rs))
                         .boostMode(org.opensearch.client.opensearch._types.query_dsl.FunctionBoostMode.Multiply)))
@@ -345,9 +345,9 @@ public class DocumentSearchService {
         return execute(SearchRequest.of(s -> s
                 .index(OpenSearchProperties.DEFAULT_INDEX)
                 .query(q -> q.match(m -> m
-                        .field("title.tokens")
+                        .field("title")
                         .query(FieldValue.of(keyword))))
-                .highlight(h -> h.fields("title.tokens", f -> f))
+                .highlight(h -> h.fields("title", f -> f))
                 .size(10)));
     }
 
@@ -355,7 +355,7 @@ public class DocumentSearchService {
         return execute(SearchRequest.of(s -> s
                 .index(OpenSearchProperties.DEFAULT_INDEX)
                 .query(q -> q.match(m -> m
-                        .field("title.tokens")
+                        .field("title")
                         .query(FieldValue.of(keyword))))
                 .aggregations("by_item", a -> a.terms(t -> t.field("item_id").size(10)))
                 .aggregations("item_length", a -> a.stats(st -> st.script(
@@ -407,7 +407,7 @@ public class DocumentSearchService {
         CountRequest request = CountRequest.of(c -> c
                 .index(OpenSearchProperties.DEFAULT_INDEX)
                 .query(q -> q.match(m -> m
-                        .field("title.tokens")
+                        .field("title")
                         .query(FieldValue.of(keyword)))));
         return client.count(request).count();
     }
