@@ -1,6 +1,6 @@
 # Tengence OpenSearch Example
 
-A complete Spring Boot 3 application that queries **Tengence Search** through the [Tengence OpenSearch Spring Boot Starter](https://github.com/tengence-team/tengence-opensearch-spring-boot-starter) 1.1.1. It has **33 endpoints under `/documents/`**, not just a search-and-count demo.
+A complete Spring Boot 3 application that queries **Tengence Search** through the [Tengence OpenSearch Spring Boot Starter](https://github.com/tengence-team/tengence-opensearch-spring-boot-starter) 1.1.1. It has **33 endpoints under `/demo/documents/`**, not just a search-and-count demo.
 
 The full integration guide is available in three languages:
 
@@ -30,17 +30,17 @@ mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=18080
 Query it:
 
 ```bash
-curl 'http://localhost:8080/documents/count-all'
-curl 'http://localhost:8080/documents/search?keyword=sofa&page=1&size=10&highlight=true&facets=true'
+curl 'http://localhost:8080/demo/documents/count-all'
+curl 'http://localhost:8080/demo/documents/search?keyword=sofa&page=1&size=10&highlight=true&facets=true'
 ```
 
-`/documents/count-all` returns:
+`/demo/documents/count-all` returns:
 
 ```json
 {"count": 15}
 ```
 
-`/documents/search` returns a trimmed, JSON-friendly view of the typed `SearchResponse`:
+`/demo/documents/search` returns a trimmed, JSON-friendly view of the typed `SearchResponse`:
 
 ```json
 {
@@ -84,7 +84,7 @@ tengence:
 
 | Environment variable | Default | Description |
 | --- | --- | --- |
-| `TENGENCE_OPENSEARCH_URIS` | `https://api.tengence.com/v1/search` | Tengence Search gateway URL; the full `/v1/search` path is required |
+| `TENGENCE_OPENSEARCH_URIS` | `https://api.tengence.com/v1/search` | Tengence Search service URL; the full `/v1/search` path is required |
 | `TENGENCE_OPENSEARCH_API_KEY` | required | Application API key |
 
 ## Document search API
@@ -93,62 +93,62 @@ tengence:
 
 Basics:
 
-- `GET /documents/search` — bool query with optional id filters, quality range, sorting, highlighting and facets
-- `GET /documents/all` — `match_all`
+- `GET /demo/documents/search` — bool query with optional id filters, ID-length filter, sorting, highlighting and facets
+- `GET /demo/documents/all` — `match_all`
 
 Full-text and text matching:
 
-- `GET /documents/match` — `match`
-- `GET /documents/phrase` — `match_phrase`
-- `GET /documents/phrase-prefix` — `match_phrase_prefix`
-- `GET /documents/autocomplete` — `prefix`
-- `GET /documents/typo` — `fuzzy`
-- `GET /documents/query-string` — `query_string`
-- `GET /documents/simple-query` — `simple_query_string`
+- `GET /demo/documents/match` — `match`
+- `GET /demo/documents/phrase` — `match_phrase`
+- `GET /demo/documents/phrase-prefix` — `match_phrase_prefix`
+- `GET /demo/documents/autocomplete` — `prefix`
+- `GET /demo/documents/typo` — `fuzzy`
+- `GET /demo/documents/query-string` — `query_string`
+- `GET /demo/documents/simple-query` — `simple_query_string`
 
 Term-level:
 
-- `GET /documents/lookup/ids?ids=AL-SOF-101,AL-TBL-318` — `ids`
-- `GET /documents/lookup/terms?ids=AL-SOF-101,AL-TBL-318` — `terms`
-- `GET /documents/range?min=0.3&max=0.32` — numeric `range`
-- `GET /documents/with-title` — `exists`
-- `GET /documents/wildcard?pattern=halo*` — `wildcard`
-- `GET /documents/regexp?pattern=halo.*` — `regexp`
+- `GET /demo/documents/lookup/ids?ids=AL-SOF-101,AL-TBL-318` — `ids`
+- `GET /demo/documents/lookup/terms?ids=AL-SOF-101,AL-TBL-318` — `terms`
+- `GET /demo/documents/range?min=AL-SOF&max=AL-TBL` — keyword `range`
+- `GET /demo/documents/with-title` — `exists`
+- `GET /demo/documents/wildcard?pattern=halo*` — `wildcard`
+- `GET /demo/documents/regexp?pattern=halo.*` — `regexp`
 
 Compound and scoring:
 
-- `GET /documents/filter?documentId=AL-TBL-318` — `bool.filter`
-- `GET /documents/should?ids=AL-SOF-101,AL-TBL-318` — `bool.should` with `minimum_should_match`
-- `GET /documents/strict?documentId=AL-TBL-318` — `constant_score`
-- `GET /documents/similar?keyword=sofa` — `dis_max` over title and description
-- `GET /documents/boost?downrankId=AL-TBL-318` — `boosting` with a down-ranked document
-- `GET /documents/recommend?keyword=sofa` — `function_score` with `field_value_factor`
-- `GET /documents/script-filter?minQuality=0.3` — script query
+- `GET /demo/documents/filter?documentId=AL-TBL-318` — `bool.filter`
+- `GET /demo/documents/should?ids=AL-SOF-101,AL-TBL-318` — `bool.should` with `minimum_should_match`
+- `GET /demo/documents/strict?documentId=AL-TBL-318` — `constant_score`
+- `GET /demo/documents/similar?keyword=sofa` — `dis_max` over title and description
+- `GET /demo/documents/boost?downrankId=AL-TBL-318` — `boosting` with a down-ranked document
+- `GET /demo/documents/recommend?keyword=sofa` — `function_score` with `random_score`
+- `GET /demo/documents/script-filter?minIdLength=10` — script query on `item_id` length
 
 Pagination, source and presentation:
 
-- `GET /documents/page?page=1&size=10` — `from` and `size`
-- `GET /documents/empty` — `size: 0`
-- `GET /documents/total?exact=true` — `track_total_hits`
-- `GET /documents/next?after=AL-CHR-204&field=item_id` — `search_after`
-- `GET /documents/highlight?keyword=sofa` — highlighting
-- `GET /documents/export?fields=title.value,item_id&includeSource=true` — source filtering
-- `GET /documents/sort?field=__tengence_quality_score&order=desc` — explicit sort; Rank is skipped, Rerank still runs
+- `GET /demo/documents/page?page=1&size=10` — `from` and `size`
+- `GET /demo/documents/empty` — `size: 0`
+- `GET /demo/documents/total?exact=true` — `track_total_hits`
+- `GET /demo/documents/next?after=AL-CHR-204&field=item_id` — `search_after`
+- `GET /demo/documents/highlight?keyword=sofa` — highlighting
+- `GET /demo/documents/export?fields=title.value,item_id&includeSource=true` — source filtering
+- `GET /demo/documents/sort?field=item_id&order=desc` — explicit sort; Rank is skipped, Rerank still runs
 
 Aggregations and count:
 
-- `GET /documents/facets?keyword=sofa` — `terms` and `stats` aggregations
-- `GET /documents/filtered-facets?documentId=AL-TBL-318` — `post_filter` with unfiltered aggregations
-- `GET /documents/count?keyword=sofa` — count with a query
-- `GET /documents/count-all` — count without a query (`match_all`)
+- `GET /demo/documents/facets?keyword=sofa` — `terms` and `stats` aggregations
+- `GET /demo/documents/filtered-facets?documentId=AL-TBL-318` — `post_filter` with unfiltered aggregations
+- `GET /demo/documents/count?keyword=sofa` — count with a query
+- `GET /demo/documents/count-all` — count without a query (`match_all`)
 
 The 33 endpoints are implemented once in `DocumentSearchController` and `DocumentSearchService`; the same structure is used in the OpenSearch example.
 
 ## Limits
 
-- The gateway is read-only: `_search` and `_count` only.
-- `_msearch`, scroll and PIT are not exposed by the gateway.
-- `from + size` above the gateway's result window is rejected; use `search_after` for deeper pages.
+- The service is read-only: `_search` and `_count` only.
+- `_msearch`, scroll and PIT are not exposed by the service.
+- `from + size` above the service's result window is rejected; use `search_after` for deeper pages.
 - `match_bool_prefix` is not included because it is not part of the covered query set.
 
 ## License

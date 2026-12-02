@@ -2,6 +2,7 @@ package com.tengence.example.document;
 
 import org.opensearch.client.opensearch.OpenSearchClient;
 import org.opensearch.client.opensearch._types.FieldValue;
+import org.opensearch.client.opensearch._types.Script;
 import org.opensearch.client.opensearch._types.SortOptions;
 import org.opensearch.client.opensearch._types.SortOrder;
 import org.opensearch.client.opensearch._types.aggregations.Aggregate;
@@ -47,10 +48,11 @@ public class DocumentSearchService {
                             .map(FieldValue::of)
                             .toList())))));
         }
-        if (request.minQuality() != null) {
-            filters.add(Query.of(q -> q.range(r -> r
-                    .field("__tengence_quality_score")
-                    .gte(JsonData.of(request.minQuality())))));
+        if (request.minIdLength() != null) {
+            Script minIdLengthScript = inlineScript("doc['item_id'].value.length() >= params.min",
+                    Map.of("min", JsonData.of(request.minIdLength())));
+            Query minIdLengthQuery = Query.of(q -> q.script(sc -> sc.script(minIdLengthScript)));
+            filters.add(minIdLengthQuery);
         }
 
         Query query = Query.of(q -> {
@@ -88,7 +90,8 @@ public class DocumentSearchService {
         }
         if (request.facets()) {
             builder.aggregations("by_item", a -> a.terms(t -> t.field("item_id").size(10)));
-            builder.aggregations("quality", a -> a.stats(s -> s.field("__tengence_quality_score")));
+            builder.aggregations("item_length", a -> a.stats(
+                    s -> s.script(inlineScript("doc['item_id'].value.length()", Map.of()))));
         }
         if (request.trackTotalHits() != null) {
             builder.trackTotalHits(t -> t.enabled(request.trackTotalHits()));
@@ -166,11 +169,11 @@ public class DocumentSearchService {
                 .size(10)));
     }
 
-    public DocumentSearchResult range(Double min, Double max) throws IOException {
+    public DocumentSearchResult range(String min, String max) throws IOException {
         return execute(SearchRequest.of(s -> s
                 .index(OpenSearchProperties.DEFAULT_INDEX)
                 .query(q -> q.range(r -> {
-                    r.field("__tengence_quality_score");
+                    r.field("item_id");
                     if (min != null) {
                         r.gte(JsonData.of(min));
                     }
@@ -225,15 +228,15 @@ public class DocumentSearchService {
                 .size(10)));
     }
 
-    public DocumentSearchResult filter(String documentId, Double minQuality) throws IOException {
+    public DocumentSearchResult filter(String documentId, Integer minIdLength) throws IOException {
         return execute(SearchRequest.of(s -> s
                 .index(OpenSearchProperties.DEFAULT_INDEX)
                 .query(q -> q.bool(b -> {
                     b.filter(f -> f.term(t -> t.field("item_id").value(FieldValue.of(documentId))));
-                    if (minQuality != null) {
-                        b.filter(f -> f.range(r -> r
-                                .field("__tengence_quality_score")
-                                .gte(JsonData.of(minQuality))));
+                    if (minIdLength != null) {
+                        Script minIdLengthScript = inlineScript("doc['item_id'].value.length() >= params.min",
+                                Map.of("min", JsonData.of(minIdLength)));
+                        b.filter(f -> f.script(sc -> sc.script(minIdLengthScript)));
                     }
                     return b;
                 }))
@@ -292,22 +295,17 @@ public class DocumentSearchService {
                         .query(inner -> inner.match(m -> m
                                 .field("title.tokens")
                                 .query(FieldValue.of(keyword))))
-                        .functions(fn -> fn.fieldValueFactor(fvf -> fvf
-                                .field("__tengence_quality_score")
-                                .factor(2.0f)
-                                .modifier(org.opensearch.client.opensearch._types.query_dsl.FieldValueFactorModifier.None)
-                                .missing(0.0)))
+                        .functions(fn -> fn.randomScore(rs -> rs))
                         .boostMode(org.opensearch.client.opensearch._types.query_dsl.FunctionBoostMode.Multiply)))
                 .size(10)));
     }
 
-    public DocumentSearchResult scriptFilter(Double minQuality) throws IOException {
+    public DocumentSearchResult scriptFilter(Integer minIdLength) throws IOException {
         return execute(SearchRequest.of(s -> s
                 .index(OpenSearchProperties.DEFAULT_INDEX)
-                .query(q -> q.script(sc -> sc
-                        .script(si -> si.inline(i -> i
-                                .source("doc['__tengence_quality_score'].value > params.min")
-                                .params("min", JsonData.of(minQuality))))))
+                .query(q -> q.script(sc -> sc.script(
+                        inlineScript("doc['item_id'].value.length() >= params.min",
+                                Map.of("min", JsonData.of(minIdLength))))))
                 .size(10)));
     }
 
@@ -360,7 +358,8 @@ public class DocumentSearchService {
                         .field("title.tokens")
                         .query(FieldValue.of(keyword))))
                 .aggregations("by_item", a -> a.terms(t -> t.field("item_id").size(10)))
-                .aggregations("quality", a -> a.stats(st -> st.field("__tengence_quality_score")))
+                .aggregations("item_length", a -> a.stats(st -> st.script(
+                        inlineScript("doc['item_id'].value.length()", Map.of()))))
                 .size(0)));
     }
 
@@ -443,14 +442,14 @@ public class DocumentSearchService {
                     .map(b -> Map.of("key", b.key(), "count", b.docCount()))
                     .toList());
         }
-        Aggregate quality = response.aggregations().get("quality");
-        if (quality != null && quality.isStats()) {
-            facets.put("quality", Map.of(
-                    "count", quality.stats().count(),
-                    "min", quality.stats().min(),
-                    "max", quality.stats().max(),
-                    "avg", quality.stats().avg(),
-                    "sum", quality.stats().sum()));
+        Aggregate itemLength = response.aggregations().get("item_length");
+        if (itemLength != null && itemLength.isStats()) {
+            facets.put("item_length", Map.of(
+                    "count", itemLength.stats().count(),
+                    "min", itemLength.stats().min(),
+                    "max", itemLength.stats().max(),
+                    "avg", itemLength.stats().avg(),
+                    "sum", itemLength.stats().sum()));
         }
 
         return new DocumentSearchResult(
@@ -498,5 +497,9 @@ public class DocumentSearchService {
     private SortOptions sortOptions(String field, String order) {
         SortOrder sortOrder = "desc".equalsIgnoreCase(order) ? SortOrder.Desc : SortOrder.Asc;
         return SortOptions.of(s -> s.field(f -> f.field(field).order(sortOrder)));
+    }
+
+    private static Script inlineScript(String source, Map<String, JsonData> params) {
+        return Script.of(s -> s.inline(i -> i.source(source).params(params)));
     }
 }

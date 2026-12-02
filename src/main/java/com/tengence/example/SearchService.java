@@ -26,7 +26,7 @@ public class SearchService {
 
     /**
      * Uses the standard typed OpenSearch search API. The starter normalizes the
-     * gateway's 1.x-style response before opensearch-java 3.x parses it.
+     * 1.x-style response before opensearch-java 3.x parses it.
      */
     public Map<String, Object> search(String keyword) throws IOException {
         SearchRequest request = SearchRequest.of(search -> search

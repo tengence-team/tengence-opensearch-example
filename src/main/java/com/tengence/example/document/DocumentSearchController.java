@@ -14,7 +14,7 @@ import java.util.Map;
  * build an Elasticsearch query with the official Java client.
  */
 @RestController
-@RequestMapping(value = "/documents", produces = MediaType.APPLICATION_JSON_VALUE)
+@RequestMapping(value = "/demo/documents", produces = MediaType.APPLICATION_JSON_VALUE)
 public class DocumentSearchController {
 
     private final DocumentSearchService searchService;
@@ -28,7 +28,7 @@ public class DocumentSearchController {
             @RequestParam(defaultValue = "search") String keyword,
             @RequestParam(required = false) List<String> documentIds,
             @RequestParam(required = false) String excludeDocumentId,
-            @RequestParam(required = false) Double minQuality,
+            @RequestParam(required = false) Integer minIdLength,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false) String sortField,
@@ -39,7 +39,7 @@ public class DocumentSearchController {
             @RequestParam(defaultValue = "false") boolean facets,
             @RequestParam(required = false) Boolean trackTotalHits) throws Exception {
         return searchService.search(new DocumentSearchRequest(
-                keyword, documentIds, excludeDocumentId, minQuality, page, size,
+                keyword, documentIds, excludeDocumentId, minIdLength, page, size,
                 sortField, sortOrder, secondSortField, secondSortOrder,
                 highlight, facets, trackTotalHits));
     }
@@ -91,8 +91,8 @@ public class DocumentSearchController {
 
     @GetMapping("/range")
     public DocumentSearchResult range(
-            @RequestParam(required = false) Double min,
-            @RequestParam(required = false) Double max) throws Exception {
+            @RequestParam(required = false) String min,
+            @RequestParam(required = false) String max) throws Exception {
         return searchService.range(min, max);
     }
 
@@ -129,8 +129,8 @@ public class DocumentSearchController {
     @GetMapping("/filter")
     public DocumentSearchResult filter(
             @RequestParam(defaultValue = "onboarding-2") String documentId,
-            @RequestParam(required = false) Double minQuality) throws Exception {
-        return searchService.filter(documentId, minQuality);
+            @RequestParam(required = false) Integer minIdLength) throws Exception {
+        return searchService.filter(documentId, minIdLength);
     }
 
     @GetMapping("/should")
@@ -165,8 +165,8 @@ public class DocumentSearchController {
 
     @GetMapping("/script-filter")
     public DocumentSearchResult scriptFilter(
-            @RequestParam(defaultValue = "0.3") double minQuality) throws Exception {
-        return searchService.scriptFilter(minQuality);
+            @RequestParam(defaultValue = "10") int minIdLength) throws Exception {
+        return searchService.scriptFilter(minIdLength);
     }
 
     @GetMapping("/page")

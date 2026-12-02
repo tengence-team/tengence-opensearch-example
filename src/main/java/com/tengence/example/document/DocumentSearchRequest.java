@@ -9,7 +9,7 @@ public record DocumentSearchRequest(
         String keyword,
         List<String> documentIds,
         String excludeDocumentId,
-        Double minQuality,
+        Integer minIdLength,
         int page,
         int size,
         String sortField,
